@@ -51,6 +51,7 @@ public final class BeaconChannel {
                 stop(player);
                 return;
             }
+            Beacon.follow(player, beacon);
             int[] payload = collectPayload(feeds, counter[0]);
             Location loc = player.getLocation();
             byte[] pixels = DataEncoder.encode(counter[0], loc.getYaw(), loc.getPitch(), payload);

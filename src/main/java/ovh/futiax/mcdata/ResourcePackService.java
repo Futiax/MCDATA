@@ -40,7 +40,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class ResourcePackService {
 
     // Les releases du pack, creees par .github/workflows/build.yml, une par contenu.
-    private static final String RELEASE_BASE = "https://github.com/Futiax/VMC/releases/download/pack-";
+    private static final String RELEASE_BASE = "https://github.com/Futiax/MCDATA/releases/download/pack-";
     private static final String ASSET = "/pack.zip";
 
     private static final int STOP_DELAY_SECONDS = 1;
@@ -87,13 +87,13 @@ public final class ResourcePackService {
             return;
         }
         if (urlOverride.isBlank() && contentId == null) {
-            plugin.getLogger().warning("pack.id absent de ce jar : URL du resource pack inconnue."
-                    + " Renseigne resource-pack-url, ou rebuild avec ./build.sh.");
+            plugin.getLogger().warning(Lang.t("pack.id absent de ce jar : URL du resource pack inconnue.", "pack.id missing from this jar: resource pack URL unknown.")
+                    + Lang.t(" Renseigne resource-pack-url, ou rebuild avec ./build.sh.", " Set resource-pack-url, or rebuild with ./build.sh."));
             zip = null;
             return;
         }
         fixedUrl = urlOverride.isBlank() ? RELEASE_BASE + contentId + ASSET : urlOverride;
-        plugin.getLogger().info("Resource pack: " + fixedUrl);
+        plugin.getLogger().info("Resource pack : " + fixedUrl);
         resolveAsync(fixedUrl);
     }
 
@@ -119,8 +119,8 @@ public final class ResourcePackService {
         String url = fixedUrl != null ? fixedUrl : selfhostUrl(player);
         if (url == null) {
             if (hostWarned.compareAndSet(false, true)) {
-                plugin.getLogger().warning("Impossible de deviner l'adresse a donner aux clients"
-                        + " pour le resource pack : renseigne resource-pack-url.");
+                plugin.getLogger().warning(Lang.t("Impossible de deviner l'adresse a donner aux clients", "Cannot guess the address to give clients")
+                        + Lang.t(" pour le resource pack : renseigne resource-pack-url.", " for the resource pack: set resource-pack-url."));
             }
             return;
         }
@@ -130,13 +130,13 @@ public final class ResourcePackService {
     private boolean load() {
         try (InputStream in = plugin.getResource("pack.zip")) {
             if (in == null) {
-                plugin.getLogger().info("Aucun resource pack embarque dans ce jar"
-                        + " (pack/ vide au build) : rien a pousser aux joueurs.");
+                plugin.getLogger().info(Lang.t("Aucun resource pack embarque dans ce jar", "No resource pack bundled in this jar")
+                        + Lang.t(" (pack/ vide au build) : rien a pousser aux joueurs.", " (pack/ empty at build): nothing to push to players."));
                 return false;
             }
             zip = in.readAllBytes();
         } catch (IOException e) {
-            plugin.getLogger().warning("Lecture du resource pack embarque ratee : " + e.getMessage());
+            plugin.getLogger().warning(Lang.t("Lecture du resource pack embarque ratee : ", "Reading the bundled resource pack failed: ") + e.getMessage());
             return false;
         }
         try (InputStream in = plugin.getResource("pack.id")) {
@@ -147,7 +147,7 @@ public final class ResourcePackService {
         try {
             bundledSha1 = MessageDigest.getInstance("SHA-1").digest(zip);
         } catch (NoSuchAlgorithmException e) {
-            plugin.getLogger().warning("SHA-1 indisponible sur cette JVM : pack non pousse.");
+            plugin.getLogger().warning(Lang.t("SHA-1 indisponible sur cette JVM : pack non pousse.", "SHA-1 unavailable on this JVM: pack not pushed."));
             zip = null;
             return false;
         }
@@ -168,11 +168,11 @@ public final class ResourcePackService {
                                 .GET().build(),
                         HttpResponse.BodyHandlers.ofByteArray());
                 if (response.statusCode() != 200) {
-                    plugin.getLogger().warning("Le resource pack n'est pas telechargeable (HTTP "
+                    plugin.getLogger().warning(Lang.t("Le resource pack n'est pas telechargeable (HTTP ", "The resource pack cannot be downloaded (HTTP ")
                             + response.statusCode() + ") : " + url
-                            + ". Normal si le pack a change et n'est pas encore pousse (la CI"
-                            + " publie la release pack-<id> au push) : en attendant, teste avec"
-                            + " resource-pack-selfhost. On annonce le hash du pack embarque.");
+                            + Lang.t(". Normal si le pack a change et n'est pas encore pousse (la CI", ". Normal if the pack changed and is not pushed yet (CI")
+                            + Lang.t(" publie la release pack-<id> au push) : en attendant, teste avec", " publishes the pack-<id> release on push): meanwhile, test with")
+                            + Lang.t(" resource-pack-selfhost. On annonce le hash du pack embarque.", " resource-pack-selfhost. Announcing the bundled pack's hash."));
                     fallback();
                     return;
                 }
@@ -180,8 +180,8 @@ public final class ResourcePackService {
                 publish(remote);
                 catchUp();
             } catch (IOException e) {
-                plugin.getLogger().info("Resolution du resource pack impossible ("
-                        + e.getMessage() + ") ; on annonce le hash du pack embarque.");
+                plugin.getLogger().info(Lang.t("Resolution du resource pack impossible (", "Could not resolve the resource pack (")
+                        + e.getMessage() + Lang.t(") ; on annonce le hash du pack embarque.", "); announcing the bundled pack's hash."));
                 fallback();
             } catch (NoSuchAlgorithmException e) {
                 // deja signale par load()
@@ -217,15 +217,15 @@ public final class ResourcePackService {
                 return thread;
             }));
             server.start();
-            plugin.getLogger().info("Resource pack servi sur le port " + port
-                    + " (sha1 " + sha1Hex + "). ATTENTION : ce port n'est pas celui du jeu, il"
-                    + " doit etre joignable par les joueurs.");
+            plugin.getLogger().info(Lang.t("Resource pack servi sur le port ", "Resource pack served on port ") + port
+                    + " (sha1 " + sha1Hex + Lang.t("). ATTENTION : ce port n'est pas celui du jeu, il", "). WARNING: this is not the game port, it")
+                    + Lang.t(" doit etre joignable par les joueurs.", " must be reachable by players."));
         } catch (IOException e) {
             server = null;
             zip = null;
-            plugin.getLogger().warning("Impossible d'ouvrir le port " + port
-                    + " pour le resource pack (" + e.getMessage() + ") : le pack ne sera pas"
-                    + " pousse. Change resource-pack-port, ou repasse en mode URL.");
+            plugin.getLogger().warning(Lang.t("Impossible d'ouvrir le port ", "Could not open port ") + port
+                    + Lang.t(" pour le resource pack (", " for the resource pack (") + e.getMessage() + Lang.t(") : le pack ne sera pas", "): the pack will not be")
+                    + Lang.t(" pousse. Change resource-pack-port, ou repasse en mode URL.", " pushed. Change resource-pack-port, or switch back to URL mode."));
         }
     }
 

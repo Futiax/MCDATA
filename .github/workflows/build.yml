@@ -5,8 +5,9 @@ name: Build & Release
 # with the jar attached. Commits that don't change the version just build and
 # upload a throwaway artifact (Actions tab), so nothing is released twice.
 #
-# No native toolchain / ffmpeg needed: the mcmm and Doom engine binaries are committed under
-# src/main/resources/, so `mvn package` alone produces a working jar (MCDATA + VMC + DOOMMC).
+# No native toolchain / ffmpeg needed: the Doom engine binary is committed under
+# src/main/resources/. MCDATA compiles against the VMC plugin (Futiax/VMC, provided scope):
+# VMC's main branch is checked out and `mvn install`ed first.
 
 on:
   push:
@@ -32,13 +33,27 @@ jobs:
 
       # Doit tourner AVANT mvn : pack.zip et pack.id ne sont pas commites (artefacts derives de pack/), donc sans
       # cette etape le jar partirait sans resource pack. Meme script que ./build.sh.
+      - name: Check out VMC (compile-time dependency)
+        uses: actions/checkout@v4
+        with:
+          repository: Futiax/VMC
+          path: vmc-dep
+
+      - name: Install VMC into the local Maven repository
+        id: vmc
+        working-directory: vmc-dep
+        run: |
+          ./make-pack.sh
+          mvn -B -DskipTests install
+          echo "version=$(grep -m1 -oP '<version>\K[0-9]+\.[0-9]+\.[0-9]+' pom.xml)" >> "$GITHUB_OUTPUT"
+
       - name: Build the resource pack
         run: ./make-pack.sh
 
       - name: Build with Maven
-        run: mvn -B clean package
+        run: mvn -B clean package -Dvmc.version=${{ steps.vmc.outputs.version }}
 
-      # Le pack complet (MCDATA + VMC + DOOMMC) a ses propres releases, une par contenu (pack.id,
+      # Le pack de MCDATA (POCs + DOOMMC ; VMC publie le sien) a ses propres releases, une par contenu (pack.id,
       # ecrit par make-pack.sh) : .../releases/download/pack-<id>/pack.zip. Publie a chaque push si
       # besoin, meme sans bump de version, et jamais marque "Latest" : c'est le plugin.
       - name: Publish the resource pack
@@ -53,7 +68,7 @@ jobs:
             gh release create "pack-$id" src/main/resources/pack.zip \
               --target "$GITHUB_SHA" \
               --title "Resource pack $id" \
-              --notes "MCDATA resource pack (MCDATA + VMC + DOOMMC, Minecraft 26.3). Pushed to players by the plugin." \
+              --notes "MCDATA resource pack (POCs + DOOMMC, Minecraft 26.3). Pushed to players by the plugin." \
               --latest=false
           fi
 

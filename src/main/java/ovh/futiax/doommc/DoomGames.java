@@ -1,5 +1,7 @@
 package ovh.futiax.doommc;
 
+import ovh.futiax.mcdata.Lang;
+
 import org.bukkit.Input;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
@@ -119,13 +121,13 @@ final class DoomGames {
     String join(Player host, Player player) {
         Game game = byPlayer.get(host.getUniqueId());
         if (game == null) {
-            return host.getName() + " is not playing Doom.";
+            return host.getName() + Lang.t(" ne joue pas à Doom.", " is not playing Doom.");
         }
         if (game.mode == Mode.SOLO) {
-            return host.getName() + " plays solo: start a coop or arena game to play together.";
+            return host.getName() + Lang.t(" joue en solo : lance une partie coop ou arena pour jouer ensemble.", " is playing solo: start a coop or arena game to play together.");
         }
         if (byPlayer.get(player.getUniqueId()) == game) {
-            return player.getName() + " is already in that game.";
+            return player.getName() + Lang.t(" est déjà dans cette partie.", " is already in this game.");
         }
         for (int i = 0; i < EngineProcess.SLOTS; i++) {
             if (game.seats[i] == null) {
@@ -135,7 +137,7 @@ final class DoomGames {
                 return null;
             }
         }
-        return "That game is full (4 players).";
+        return Lang.t("Cette partie est pleine (4 joueurs).", "This game is full (4 players).");
     }
 
     private void seat(Game game, int slot, Player player, boolean announce) {
@@ -148,7 +150,7 @@ final class DoomGames {
         plugin.getPostEffects().apply(player, DoomProbe.VIEW_EFFECT);
         for (Seat s : game.seats) {
             if (s != null && s.player != player) {
-                s.player.sendMessage("[DOOMMC] " + player.getName() + " joined the " + game.mode.label() + " game.");
+                s.player.sendMessage("[DOOMMC] " + player.getName() + Lang.t(" a rejoint la partie ", " joined the game ") + game.mode.label() + ".");
             }
         }
     }
@@ -176,7 +178,7 @@ final class DoomGames {
                 game.engine.leave(i);
                 for (Seat s : game.seats) {
                     if (s != null) {
-                        s.player.sendMessage("[DOOMMC] " + player.getName() + " left the game.");
+                        s.player.sendMessage("[DOOMMC] " + player.getName() + Lang.t(" a quitté la partie.", " left the game."));
                     }
                 }
             }
@@ -206,7 +208,7 @@ final class DoomGames {
         if (!game.engine.isAlive()) {
             for (Seat s : game.seats.clone()) {
                 if (s != null) {
-                    s.player.sendMessage("[DOOMMC] The Doom engine stopped (see plugins/MCDATA/engine/*/engine.log).");
+                    s.player.sendMessage(Lang.t("[DOOMMC] Le moteur Doom s'est arrêté (voir plugins/MCDATA/engine/*/engine.log).", "[DOOMMC] The Doom engine stopped (see plugins/MCDATA/engine/*/engine.log)."));
                     leave(s.player);
                 }
             }
@@ -249,7 +251,7 @@ final class DoomGames {
         }
         if (silent && game.counter >= SILENT_TICKS && !game.warned) {
             game.warned = true;
-            plugin.getLogger().warning("A Doom engine is running but has sent no frame after " + SILENT_TICKS + " ticks.");
+            plugin.getLogger().warning(Lang.t("Un moteur Doom tourne mais n'a envoyé aucune image après ", "A Doom engine is running but has sent no frame after ") + SILENT_TICKS + " ticks.");
         }
         game.counter++;
     }

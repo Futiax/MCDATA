@@ -6,14 +6,17 @@
 
     <groupId>ovh.futiax</groupId>
     <artifactId>mcdata</artifactId>
-    <version>1.1.4</version>
+    <version>1.2.0</version>
     <packaging>jar</packaging>
 
     <name>MCDATA</name>
-    <description>Universal map-data channel: server pushes arbitrary data through map packets, resource-pack shaders read it back. Hosts all POCs (probe, video, doom, ...).</description>
+    <description>Universal map-data channel: server pushes arbitrary data through map packets, resource-pack shaders read it back. Hosts the POCs (probe, holo, sonar, whiteboard, ...) and DOOMMC. The video plugin VMC is separate (Futiax/VMC) and optional.</description>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
+        <!-- Version du plugin VMC contre laquelle on compile : ./build.sh et la CI la lisent dans le
+             pom de VMC (-Dvmc.version=...), apres un `mvn install` de VMC. -->
+        <vmc.version>2.0.0</vmc.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -48,11 +51,13 @@
             <version>2.13.0</version>
             <scope>provided</scope>
         </dependency>
-        <!-- Simple Voice Chat API (audio des videos VMC) : fourni par le plugin SVC, softdepend. -->
+        <!-- Le plugin VMC (video, son pcm) : installe a part sur le serveur, softdepend. Seuls VmcLink
+             et PcmPoc y touchent, et seulement quand VMC est present. Pas dans un depot public :
+             `mvn install` dans le clone de VMC d'abord (./build.sh et la CI le font). -->
         <dependency>
-            <groupId>de.maxhenkel.voicechat</groupId>
-            <artifactId>voicechat-api</artifactId>
-            <version>2.6.0</version>
+            <groupId>ovh.futiax</groupId>
+            <artifactId>vmc</artifactId>
+            <version>${vmc.version}</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>
@@ -81,6 +86,25 @@
                 <excludes>
                     <exclude>plugin.yml</exclude>
                 </excludes>
+            </resource>
+            <!-- Sources lues par /mcdata explain (clic sur un bloc : extrait de code) -->
+            <resource>
+                <directory>src/main/java</directory>
+                <targetPath>explain-src/java</targetPath>
+                <filtering>false</filtering>
+            </resource>
+            <resource>
+                <directory>native</directory>
+                <targetPath>explain-src/native</targetPath>
+                <filtering>false</filtering>
+                <includes>
+                    <include>doommc_engine.c</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>pack/assets/minecraft/shaders</directory>
+                <targetPath>explain-src/shaders</targetPath>
+                <filtering>false</filtering>
             </resource>
         </resources>
     </build>

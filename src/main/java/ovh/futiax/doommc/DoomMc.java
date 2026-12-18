@@ -1,5 +1,7 @@
 package ovh.futiax.doommc;
 
+import ovh.futiax.mcdata.Lang;
+
 import org.bukkit.Server;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -61,7 +63,7 @@ public final class DoomMc {
     private void extractEngine() {
         try (InputStream in = getResource("doommc-engine")) {
             if (in == null) {
-                getLogger().warning("This jar was built without the Doom engine (make engine): /doom is unavailable.");
+                getLogger().warning(Lang.t("Ce jar a été compilé sans le moteur Doom (make engine) : /doom est indisponible.", "This jar was built without the Doom engine (make engine): /doom is unavailable."));
                 return;
             }
             File out = engineBinary();
@@ -71,7 +73,7 @@ public final class DoomMc {
             tmp.setExecutable(true);
             Files.move(tmp.toPath(), out.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException e) {
-            getLogger().warning("Could not extract the Doom engine: " + e.getMessage());
+            getLogger().warning(Lang.t("Impossible d'extraire le moteur Doom : ", "Cannot extract the Doom engine: ") + e.getMessage());
         }
     }
 
@@ -91,11 +93,11 @@ public final class DoomMc {
             java.security.MessageDigest sha1 = java.security.MessageDigest.getInstance("SHA-1");
             String actual = java.util.HexFormat.of().formatHex(sha1.digest(Files.readAllBytes(wad.toPath())));
             if (!actual.equals(expected)) {
-                getLogger().warning("WAD " + wad + " (sha1 " + actual + ") is not the one the resource pack was built from"
-                        + " (sha1 " + expected + "): level and sprites will not match.");
+                getLogger().warning("WAD " + wad + " (sha1 " + actual + Lang.t(") n'est pas celui avec lequel le resource pack a été construit", ") is not the one the resource pack was built with")
+                        + " (sha1 " + expected + Lang.t(") : le niveau et les sprites ne correspondront pas.", "): the level and sprites will not match."));
             }
         } catch (IOException | java.security.NoSuchAlgorithmException e) {
-            getLogger().warning("Could not check the WAD: " + e.getMessage());
+            getLogger().warning(Lang.t("Impossible de vérifier le WAD : ", "Cannot check the WAD: ") + e.getMessage());
         }
     }
 
@@ -103,11 +105,11 @@ public final class DoomMc {
     EngineProcess startEngine(String name, List<String> args) throws IOException {
         File binary = engineBinary();
         if (!binary.canExecute()) {
-            throw new IOException("no engine binary at " + binary);
+            throw new IOException(Lang.t("pas de binaire du moteur dans ", "no engine binary in ") + binary);
         }
         File wad = new File(getConfig().getString("wad", "/usr/share/games/doom/freedoom1.wad"));
         if (!wad.isFile()) {
-            throw new IOException("WAD not found: " + wad + " (config.yml: wad)");
+            throw new IOException(Lang.t("WAD introuvable : ", "WAD not found: ") + wad + " (config.yml : wad)");
         }
         checkWad(wad);
         return new EngineProcess(binary, wad, new File(new File(getDataFolder(), "engine"), name), name, args);
@@ -127,21 +129,21 @@ public final class DoomMc {
                 if (arg.equalsIgnoreCase("on") || arg.equalsIgnoreCase("off")) {
                     wanted = arg.equalsIgnoreCase("on");
                 } else if ((player = getServer().getPlayerExact(arg)) == null) {
-                    sender.sendMessage("[DOOMMC] No online player named " + arg + ".");
+                    sender.sendMessage(Lang.t("[DOOMMC] Aucun joueur en ligne nommé ", "[DOOMMC] No online player named ") + arg + ".");
                     return true;
                 }
             }
             if (player == null) {
-                sender.sendMessage("[DOOMMC] Usage: /" + label + " [on|off] <player>");
+                sender.sendMessage(Lang.t("[DOOMMC] Utilisation : /", "[DOOMMC] Usage: /") + label + Lang.t(" [on|off] <joueur>", " [on|off] <player>"));
                 return true;
             }
             if (wanted != null ? wanted : !doomProbe.isRunning(player)) {
                 games.leave(player);
                 doomProbe.start(player);
-                player.sendMessage("[DOOMMC] Probe on: counter and angles in the bottom-left corner. /" + label + " off to stop.");
+                player.sendMessage(Lang.t("[DOOMMC] Sonde active : compteur et angles dans le coin en bas à gauche. /", "[DOOMMC] Probe on: counter and angles in the bottom-left corner. /") + label + Lang.t(" off pour arrêter.", " off to stop."));
             } else {
                 doomProbe.stop(player);
-                player.sendMessage("[DOOMMC] Probe off.");
+                player.sendMessage(Lang.t("[DOOMMC] Sonde arrêtée.", "[DOOMMC] Probe stopped."));
             }
             return true;
         });

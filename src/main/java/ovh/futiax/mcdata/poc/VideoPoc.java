@@ -1,5 +1,7 @@
 package ovh.futiax.mcdata.poc;
 
+import ovh.futiax.mcdata.Lang;
+
 import com.github.retrooper.packetevents.protocol.world.states.WrappedBlockState;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -67,7 +69,7 @@ public final class VideoPoc implements Poc {
 
     @Override
     public String description() {
-        return "Video sur ecran virtuel (decodee par mcmm). Mode data: cushions devant l'ecran.";
+        return Lang.t("Vidéo sur écran virtuel (décodée par mcmm). Mode data : coussins devant l'écran.", "Video on a virtual screen (decoded by mcmm). Data mode: cushions in front of the screen.");
     }
 
     @Override
@@ -98,8 +100,9 @@ public final class VideoPoc implements Poc {
                     screen.getCenterZ(), screen.getFrameYaw(), 0);
             blocks.poseCushions(player, center, screen.getFrameYaw(), 3, wall.distance,
                     screen.getBaseY() - 1, cushion);
-            player.sendMessage("[MCDATA] Cushions poses devant l'ecran (mode data "
-                    + wall.name().toLowerCase() + ", distance " + wall.distance + " blocs).");
+            player.sendMessage(Lang.t("[MCDATA] Coussins posés devant l'écran (mode data "
+                    + wall.name().toLowerCase() + ", distance " + wall.distance + " blocs).", "[MCDATA] Cushions placed in front of the screen (data mode "
+                    + wall.name().toLowerCase() + ", distance " + wall.distance + " blocks)."));
         }
 
         McmmStream stream = null;
@@ -108,7 +111,7 @@ public final class VideoPoc implements Poc {
             String mcmm = plugin.getMcmmPath();
             String palette = plugin.getPalettePath();
             if (mcmm == null || palette == null) {
-                player.sendMessage("[MCDATA] mcmm ou palette non dispo (voir config mcmm-path / palette-path). Ecran pose sans video.");
+                player.sendMessage(Lang.t("[MCDATA] mcmm ou palette introuvable (voir mcmm-path et palette-path dans la config). Écran posé sans vidéo.", "[MCDATA] mcmm or palette not found (see mcmm-path and palette-path in the config). Screen placed without video."));
             } else {
                 try {
                     stream = new McmmStream(plugin.getLogger(), mcmm, palette, url, w, h, DEFAULT_FPS, mcmmFlag);
@@ -116,25 +119,27 @@ public final class VideoPoc implements Poc {
                     // l'ecran est construit depuis les dimensions demandees ; si mcmm renvoie
                     // autre chose on adapte
                     if (stream.getMapWidth() != w || stream.getMapHeight() != h) {
-                        player.sendMessage("[MCDATA] mcmm a renvoye " + stream.getMapWidth() + "x"
-                                + stream.getMapHeight() + " au lieu de " + w + "x" + h + " (force par le mode).");
+                        player.sendMessage(Lang.t("[MCDATA] mcmm a renvoyé " + stream.getMapWidth() + "x"
+                                + stream.getMapHeight() + " au lieu de " + w + "x" + h + " (imposé par le mode).", "[MCDATA] mcmm returned " + stream.getMapWidth() + "x"
+                                + stream.getMapHeight() + " instead of " + w + "x" + h + " (required by the mode)."));
                     }
                     final McmmStream s = stream;
                     final VirtualScreen scr = screen;
                     reader = new Thread(() -> readLoop(s, scr, player), "mcdata-video-" + player.getName());
                     reader.setDaemon(true);
                     reader.start();
-                    player.sendMessage("[MCDATA] Video lancee : " + url + " (" + w + "x" + h
-                            + " maps, " + stream.getFps() + " fps, mode " + (data ? "data " + wall.name().toLowerCase() : "normal") + ")");
+                    player.sendMessage(Lang.t("[MCDATA] Vidéo lancée : " + url + " (" + w + "x" + h
+                            + " cartes, " + stream.getFps() + " fps, mode " + (data ? "data " + wall.name().toLowerCase() : "normal") + ")", "[MCDATA] Video started: " + url + " (" + w + "x" + h
+                            + " maps, " + stream.getFps() + " fps, mode " + (data ? "data " + wall.name().toLowerCase() : "normal") + ")"));
                 } catch (IOException e) {
-                    player.sendMessage("[MCDATA] Echec lancement mcmm : " + e.getMessage());
-                    plugin.getLogger().warning("mcmm failed: " + e.getMessage());
+                    player.sendMessage(Lang.t("[MCDATA] Échec du lancement de mcmm : " + e.getMessage(), "[MCDATA] Failed to start mcmm: " + e.getMessage()));
+                    plugin.getLogger().warning(Lang.t("mcmm a échoué : " + e.getMessage(), "mcmm failed: " + e.getMessage()));
                     if (stream != null) stream.close();
                     stream = null;
                 }
             }
         } else {
-            player.sendMessage("[MCDATA] Ecran " + w + "x" + h + " pose (pas de source video).");
+            player.sendMessage(Lang.t("[MCDATA] Écran " + w + "x" + h + " posé (pas de source vidéo).", "[MCDATA] " + w + "x" + h + " screen placed (no video source)."));
         }
 
         sessions.put(player.getUniqueId(), new Session(screen, blocks, stream, reader, player.getUniqueId()));
@@ -160,7 +165,7 @@ public final class VideoPoc implements Poc {
             }
         } catch (IOException e) {
             if (player.isOnline()) {
-                player.sendMessage("[MCDATA] Video terminee ou interrompue (" + e.getMessage() + ").");
+                player.sendMessage(Lang.t("[MCDATA] Vidéo terminée ou interrompue (" + e.getMessage() + ").", "[MCDATA] Video ended or interrupted (" + e.getMessage() + ")."));
             }
         } finally {
             stream.close();
@@ -181,7 +186,7 @@ public final class VideoPoc implements Poc {
         s.screen().destroy();
         s.blocks().clear(player);
         plugin.getPostEffects().clear(player);
-        player.sendMessage("[MCDATA] video off.");
+        player.sendMessage(Lang.t("[MCDATA] Vidéo arrêtée.", "[MCDATA] Video stopped."));
     }
 
     @Override

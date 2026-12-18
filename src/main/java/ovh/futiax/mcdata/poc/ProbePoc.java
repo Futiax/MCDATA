@@ -1,5 +1,7 @@
 package ovh.futiax.mcdata.poc;
 
+import ovh.futiax.mcdata.Lang;
+
 import org.bukkit.entity.Player;
 import ovh.futiax.mcdata.McData;
 import ovh.futiax.mcdata.channel.BeaconChannel;
@@ -34,7 +36,7 @@ public final class ProbePoc implements Poc {
 
     @Override
     public String description() {
-        return "Test du canal map-data : compteur + angles lus par le shader (coin bas-gauche).";
+        return Lang.t("Test du canal map-data : compteur + angles lus par le shader (coin bas-gauche).", "Map-data channel test: counter + angles read by the shader (bottom-left corner).");
     }
 
     @Override
@@ -45,7 +47,7 @@ public final class ProbePoc implements Poc {
         BeaconChannel channel = plugin.getChannel();
         channel.addFeed(player, name(), counter -> new int[]{counter & 0xFFFF, (counter >> 16) & 0xFFFF});
         plugin.getPostEffects().apply(player, EFFECT);
-        player.sendMessage("[MCDATA] probe on : compteur et angles en bas a gauche. /mcdata probe off pour arreter.");
+        player.sendMessage(Lang.t("[MCDATA] Sonde active : compteur et angles en bas à gauche. /mcdata probe off pour arrêter.", "[MCDATA] Probe on: counter and angles in the bottom-left corner. /mcdata probe off to stop."));
     }
 
     @Override
@@ -55,7 +57,7 @@ public final class ProbePoc implements Poc {
         }
         plugin.getChannel().removeFeed(player, name());
         plugin.getPostEffects().clear(player);
-        player.sendMessage("[MCDATA] probe off.");
+        player.sendMessage(Lang.t("[MCDATA] Sonde arrêtée.", "[MCDATA] Probe stopped."));
     }
 
     @Override

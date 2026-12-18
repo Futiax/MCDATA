@@ -1,5 +1,7 @@
 package ovh.futiax.doommc;
 
+import ovh.futiax.mcdata.Lang;
+
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -17,10 +19,13 @@ import java.util.Locale;
 // /doom leave [joueur]          quitte la partie
 final class DoomCommand implements TabExecutor {
 
-    private static final String CONTROLS = "Move: movement keys, sprint = run. Fire: jump or left click."
-            + " Use (doors, switches): sneak or right click. Weapons: hotbar slots 1-7. /doom leave to quit."
+    // Methode et pas constante : la langue peut changer a chaud (/mcdata lang).
+    private static String controls() {
+        return Lang.t("Bouger : touches de déplacement, sprint = courir. Tirer : saut ou clic gauche.", "Move: movement keys, sprint = run. Fire: jump or left-click.")
+            + Lang.t(" Utiliser (portes, interrupteurs) : s'accroupir ou clic droit. Armes : cases 1 à 7 de la barre. /doom leave pour quitter.", " Use (doors, switches): sneak or right-click. Weapons: hotbar slots 1 to 7. /doom leave to quit.")
             // Le serveur ne voit pas ce reglage client : en OIT, text.fsh jette la balise -> doom_view rouge
-            + " Red screen? Turn off Improved Transparency (video settings, or F3+X).";
+            + Lang.t(" Écran rouge ? Désactive la transparence améliorée (options vidéo, ou F3+X).", " Red screen? Turn off improved transparency (video options, or F3+X).");
+    }
     private static final List<String> WORDS = List.of("on", "off", "coop", "arena", "join", "leave");
 
     private final DoomMc plugin;
@@ -38,7 +43,7 @@ final class DoomCommand implements TabExecutor {
         for (int i = WORDS.contains(sub) ? 1 : 0; i < args.length; i++) {
             Player p = plugin.getServer().getPlayerExact(args[i]);
             if (p == null) {
-                sender.sendMessage("[DOOMMC] No online player named " + args[i] + ".");
+                sender.sendMessage(Lang.t("[DOOMMC] Aucun joueur en ligne nommé ", "[DOOMMC] No online player named ") + args[i] + ".");
                 return true;
             }
             if (!named.contains(p)) {
@@ -60,15 +65,15 @@ final class DoomCommand implements TabExecutor {
                     return usage(sender, label);
                 }
                 if (players.size() > EngineProcess.SLOTS) {
-                    sender.sendMessage("[DOOMMC] 4 players at most.");
+                    sender.sendMessage(Lang.t("[DOOMMC] 4 joueurs au maximum.", "[DOOMMC] 4 players at most."));
                     return true;
                 }
                 DoomGames.Mode mode = sub.equals("coop") ? DoomGames.Mode.COOP : DoomGames.Mode.ARENA;
                 if (start(sender, mode, players)) {
                     String host = players.get(0).getName();
                     for (Player p : players) {
-                        p.sendMessage("[DOOMMC] " + (mode == DoomGames.Mode.COOP ? "Coop" : "Arena (deathmatch, no monsters)")
-                                + " game started. Others can join with /doom join " + host + ". " + CONTROLS);
+                        p.sendMessage("[DOOMMC] " + (mode == DoomGames.Mode.COOP ? "Partie coop" : Lang.t("Partie arène (deathmatch, sans monstres)", "Arena game (deathmatch, no monsters)"))
+                                + Lang.t(" lancée. Les autres peuvent rejoindre avec /doom join ", " started. Others can join with /doom join ") + host + ". " + controls());
                     }
                 }
             }
@@ -82,7 +87,7 @@ final class DoomCommand implements TabExecutor {
                 if (error != null) {
                     sender.sendMessage("[DOOMMC] " + error);
                 } else {
-                    player.sendMessage("[DOOMMC] Joined " + host.getName() + "'s game. " + CONTROLS);
+                    player.sendMessage(Lang.t("[DOOMMC] Tu as rejoint la partie de ", "[DOOMMC] You joined the game of ") + host.getName() + ". " + controls());
                 }
             }
             case "leave", "off" -> {
@@ -91,7 +96,7 @@ final class DoomCommand implements TabExecutor {
                     return usage(sender, label);
                 }
                 games.leave(player);
-                player.sendMessage("[DOOMMC] Doom off.");
+                player.sendMessage(Lang.t("[DOOMMC] Doom arrêté.", "[DOOMMC] Doom stopped."));
             }
             default -> {    // "", "on" ou un nom : solo
                 Player player = named.isEmpty() ? self : named.get(0);
@@ -100,9 +105,9 @@ final class DoomCommand implements TabExecutor {
                 }
                 if (!sub.equals("on") && games.isPlaying(player)) {
                     games.leave(player);
-                    player.sendMessage("[DOOMMC] Doom off.");
+                    player.sendMessage(Lang.t("[DOOMMC] Doom arrêté.", "[DOOMMC] Doom stopped."));
                 } else if (start(sender, DoomGames.Mode.SOLO, List.of(player))) {
-                    player.sendMessage("[DOOMMC] Doom on (E1M1, solo). " + CONTROLS);
+                    player.sendMessage(Lang.t("[DOOMMC] Doom lancé (E1M1, solo). ", "[DOOMMC] Doom started (E1M1, solo). ") + controls());
                 }
             }
         }
@@ -114,15 +119,15 @@ final class DoomCommand implements TabExecutor {
             plugin.getGames().create(mode, players);
             return true;
         } catch (IOException e) {
-            plugin.getLogger().warning("Doom engine failed to start: " + e.getMessage());
-            sender.sendMessage("[DOOMMC] The Doom engine could not start (see the server log).");
+            plugin.getLogger().warning(Lang.t("Le moteur Doom n'a pas démarré : ", "The Doom engine did not start: ") + e.getMessage());
+            sender.sendMessage(Lang.t("[DOOMMC] Le moteur Doom n'a pas pu démarrer (voir le log du serveur).", "[DOOMMC] The Doom engine could not start (see the server log)."));
             return false;
         }
     }
 
     private static boolean usage(CommandSender sender, String label) {
-        sender.sendMessage("[DOOMMC] /" + label + " [on|off] [player] | /" + label + " coop|arena [players...]"
-                + " | /" + label + " join <host> [player] | /" + label + " leave [player]");
+        sender.sendMessage("[DOOMMC] /" + label + Lang.t(" [on|off] [joueur] | /", " [on|off] [player] | /") + label + Lang.t(" coop|arena [joueurs...]", " coop|arena [players...]")
+                + " | /" + label + Lang.t(" join <hôte> [joueur] | /", " join <host> [player] | /") + label + Lang.t(" leave [joueur]", " leave [player]"));
         return true;
     }
 

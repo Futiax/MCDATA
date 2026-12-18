@@ -28,8 +28,8 @@ public final class PostEffects {
         // Paper enregistre les commandes vanilla sous minecraft:<nom>. Absente = serveur < 26.3.
         this.present = plugin.getServer().getCommandMap().getCommand("minecraft:posteffect") != null;
         if (!present) {
-            plugin.getLogger().warning("This server has no /posteffect command (Minecraft 26.3+ required):"
-                    + " players must apply the post effects themselves.");
+            plugin.getLogger().warning(Lang.t("Ce serveur n'a pas la commande /posteffect (Minecraft 26.3+ requis) :", "This server lacks the /posteffect command (Minecraft 26.3+ required):")
+                    + Lang.t(" les joueurs doivent appliquer les post-effects eux-mêmes.", " players must apply the post-effects themselves."));
         }
         this.known = List.copyOf(known);
     }
